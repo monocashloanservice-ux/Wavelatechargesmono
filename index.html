@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal</title>
+    <style>
+        :root {
+            --bg-main: #0b1329;       
+            --bg-card: #1c2541;       
+            --bg-input: #3a506b;      
+            --border-color: #5bc0be;  
+            --text-main: #ffffff;     
+            --text-muted: #a5a1b8;    
+            --accent-blue: #3a86ff;   
+            --accent-cyan: #00f5d4;   
+            --accent-green: #38b000;  
+            --accent-warn: #ff0055;
+        }
+        body { 
+            background-color: var(--bg-main); color: var(--text-main); font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+            display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 20px; box-sizing: border-box;
+        }
+        .box { 
+            background-color: var(--bg-card); padding: 35px; border-radius: 16px; width: 100%; max-width: 440px; 
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.6); border: 1px solid rgba(91, 192, 190, 0.15);
+        }
+        h2, p { text-align: center; margin: 0 0 15px 0; }
+        h2 { color: var(--text-main); font-size: 26px; font-weight: 700; letter-spacing: 0.5px; }
+        p { color: var(--text-muted); font-size: 14px; }
+        .group { margin-bottom: 20px; text-align: left; } 
+        label { display: block; margin-bottom: 8px; font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text-muted); letter-spacing: 1px; }
+        input { 
+            width: 100%; padding: 12px 15px; background-color: var(--bg-input); border: 2px solid transparent; 
+            border-radius: 8px; color: var(--text-main); box-sizing: border-box; font-size: 15px; transition: all 0.2s ease; 
+        }
+        input:focus { outline: none; border-color: var(--accent-blue); background-color: #243752; }
+        input[readonly] { background-color: rgba(11, 19, 41, 0.5); border: 1px solid rgba(255, 255, 255, 0.05); padding-left: 10px; font-weight: 600; font-size: 16px; cursor: default; color: #fff; }
+        
+        .portal-btn { 
+            width: 100%; padding: 14px; background: linear-gradient(135deg, var(--accent-blue) 0%, #00b4d8 100%); 
+            color: #fff; border: none; border-radius: 8px; font-weight: 700; font-size: 15px; cursor: pointer; margin-top: 5px; 
+            box-shadow: 0 4px 15px rgba(58, 134, 255, 0.3); display: block; text-align: center; box-sizing: border-box;
+        }
+        .portal-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(58, 134, 255, 0.4); }
+
+        .qr-display-area { text-align: center; margin: 25px auto; background: #ffffff; padding: 15px; border-radius: 12px; width: 160px; height: 160px; box-shadow: 0 8px 25px rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+        .qr-display-area svg, .qr-display-area img { width: 100%; height: 100%; object-fit: contain; display: block; }
+        .qr-file-wrapper { margin-bottom: 20px; text-align: center; }
+        .file-label { display: inline-block; padding: 8px 16px; background-color: #243752; border: 1px dashed var(--border-color); border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--accent-cyan); }
+        
+        .success-icon { font-size: 64px; color: var(--accent-cyan); margin-bottom: 15px; line-height: 1; text-align: center; text-shadow: 0 0 15px rgba(0, 245, 212, 0.3); }
+        .grid-read { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; } 
+        .summary-box { background-color: rgba(11, 19, 41, 0.4); border-radius: 10px; padding: 20px; margin-bottom: 25px; border: 1px solid rgba(255, 255, 255, 0.05); }
+        
+        .app-view { display: none; }
+        .app-view.active-view { display: block; }
+    </style>
+</head>
+<body>
+
+    <div class="box">
+        <h2 id="title">Late Charge Portal</h2>
+        <p id="sub">Fill in details to proceed with payment</p>
+
+        <div id="page1" class="app-view active-view">
+            <div class="group">
+                <label>Customer Full Name</label>
+                <input id="name" type="text" placeholder="Enter name" autocomplete="off"/>
+            </div>
+            <div class="group">
+                <label>Loan Amount (₹)</label>
+                <input id="amount" type="number" min="1" step="any" placeholder="0.00"/>
+            </div>
+            <div class="group">
+                <label>Late Hours</label>
+                <input id="hours" type="number" min="0" placeholder="0"/>
+            </div>
+            <div class="group">
+                <label>Extra Fine / Charges (₹)</label>
+                <input id="charges" type="number" min="0" step="any" placeholder="0.00"/>
+            </div>
+            <button class="portal-btn" type="button" onclick="goToPage2()">Generate Payment QR Code</button>
+        </div>
+
+        <div id="page2" class="app-view">
+            <div class="summary-box">
+                <div class="group" style="margin-bottom: 12px;">
+                    <label>Customer Name</label>
+                    <input id="readName" readonly type="text"/>
+                </div>
+                <div class="grid-read">
+                    <div class="group" style="margin-bottom: 12px;">
+                        <label>Loan Status</label>
+                        <input id="readAmount" readonly type="text" value="PAID" style="color: var(--accent-green); font-weight: 800; letter-spacing: 0.5px;"/>
+                    </div>
+                    <div class="group" style="margin-bottom: 12px;">
+                        <label>Unpaid Late Charges</label>
+                        <input id="readCharges" readonly type="text" style="color: var(--accent-warn); font-weight: 700;"/>
+                    </div>
+                </div>
+            </div>
+            
+            <p style="color: var(--text-muted); font-size: 13px; font-weight: 600; margin-bottom: -10px;">Please scan the QR code below to clear the late charges</p>
+
+            <div class="qr-display-area" id="qrContainer">
+                <svg viewBox="0 0 29 29" id="placeholderSvg">
+                    <path d="M0 0h29v29H0z" fill="#ffffff"/>
+                    <path d="M0 0h7v7H0zm22 0h7v7h-7zM0 22h7v7H0zm12-18h2v2h-2zm1 3h2v1h-2zm-2 2h4v1h-4zm2 2h2v3h-2zm-3 1h1v2h-1zm5 1h1v1h-1zm-2 2h1v1h-1zm-2 1h2v1h-2zm4 1h1v3h-1zm-5 2h3v1h-3zm5-9h1v1h-1zm1-2h2v1h-2zm2 1h1v2h-1zm-2 2h1v2h-1zm2 1h1v1h-1zm1 2h1v2h-1zm-3 1h2v1h-2zm3 1h1v2h-1zm-4 1h1v1h-1zm1 1h2v1h-2zm-8-14h1v1h-1zm2 0h2v1h-2zm-2 2h1v2h-1zm3 0h1v1h-1zm-1 2h2v1h-2zm-5 1h2v1H7zm1-11h5v5H1zm21 0h5v5h-5zM1 23h5v5H1zm1 1h3v3H2zm21-22h3v3h-3zM3 3h1v1H3zm21 0h1v1h-1zM3 5h1v1H3zm21 0h1v1h-1zM2 2h3v3H2zm21 0h3v3h-3zm-21 20h3v3H2zm9 1h1v1h-1zm1-3h2v1h-2zm2 1h1v2h-1zm-4 3h2v1h-2zm7-2h1v1h-1zm0 2h2v1h-2zm-3 1h1v1h-1z" fill="#0b1329"/>
+                </svg>
+            </div>
+
+            <div class="qr-file-wrapper">
+                <label class="file-label" for="qrUploadBtn">⚙ Change QR Image</label>
+                <input type="file" id="qrUploadBtn" accept="image/*" style="display: none;" onchange="loadRealQrPhoto(event)"/>
+            </div>
+
+            <div class="group">
+                <label>12-Digit Transaction Reference Number (UTR)</label>
+                <input id="utr" maxlength="12" placeholder="Enter 12-digit UTR sequence"/>
+            </div>
+            <button class="portal-btn" style="background: linear-gradient(135deg, #00f5d4 0%, #00b4d8 100%); color: #0b1329; box-shadow: 0 4px 15px rgba(0, 245, 212, 0.2);" type="button" onclick="goToPage3()">Submit Settlement</button>
+        </div>
+
+        <div id="page3" class="app-view" style="text-align:center; padding: 10px 0;">
+            <div class="success-icon">✓</div>
+            <h3 style="color: var(--accent-cyan); margin: 0 0 12px 0; font-size: 24px; font-weight: 700;">Account Closed</h3>
+            <p id="closingMessage" style="line-height: 1.6; color: var(--text-main); font-size: 16px; text-align: center;"></p>
+        </div>
+    </div>
+
+    <script>
+        var customerNameInput = "";
+        var totalChargesDisplay = "₹0.00";
+
+        function goToPage2() {
+            customerNameInput = document.getElementById('name').value.trim();
+            var amtInput = document.getElementById('amount').value;
+            var chgInput = document.getElementById('charges').value;
+
+            if (!customerNameInput || !amtInput || !chgInput) {
+                alert("Please fill out all fields completely before generating the QR code.");
+                return;
+            }
+
+            var chg = parseFloat(chgInput) || 0;
+            totalChargesDisplay = '₹' + chg.toFixed(2);
+
+            document.getElementById('readName').value = customerNameInput;
+            document.getElementById('readCharges').value = totalChargesDisplay;
+
+            document.getElementById('page1').classList.remove('active-view');
+            document.getElementById('page2').classList.add('active-view');
+            
+            document.getElementById('title').innerText = "Clear Late Charges";
+            document.getElementById('sub').innerText = "Scan QR to clear charges and submit reference details";
+        }
+
+        function loadRealQrPhoto(event) {
+            var reader = new FileReader();
+            reader.onload = function() {
+                var qrContainer = document.getElementById('qrContainer');
+                qrContainer.innerHTML = '<img src="' + reader.result + '" alt="Real QR Code"/>';
+            };
+            if(event.target.files[0]) {
+                reader.readAsDataURL(event.target.files[0]);
+            }
+        }
+
+        function goToPage3() {
+            var utrInput = document.getElementById('utr').value.trim();
+            
+            if (utrInput.length !== 12 || isNaN(utrInput)) {
+                alert("Please enter a valid 12-digit numerical UTR number.");
+                return;
+            }
+
+            // Page 3 confirmation text matching your exact instructions
+            document.getElementById('closingMessage').innerHTML = "Both loan and charges have been paid and your loan file has been closed, <strong>Mr. " + customerNameInput + "</strong>.";
+
+            document.getElementById('page2').classList.remove('active-view');
+            document.getElementById('page3').classList.add('active-view');
+            
+            document.getElementById('title').innerText = "File Settled";
+            document.getElementById('sub').innerText = "Account Cleared and Closed";
+        }
+    </script>
+</body>
+</html>
+
